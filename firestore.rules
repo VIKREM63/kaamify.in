@@ -1,0 +1,619 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Default-Deny Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedEmail() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerifiedEmail() && (
+        request.auth.token.email == 'khirdesh025@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'name', 'email', 'city', 'savedProIds', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'name', 'email', 'mobile', 'city', 'defaultArea', 'savedProIds', 'savedServiceSlugs', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && isValidString(data.name, 2, 100)
+        && isValidString(data.email, 5, 160)
+        && (!('mobile' in data) || isValidString(data.mobile, 0, 20))
+        && isValidString(data.city, 2, 60)
+        && (!('defaultArea' in data) || isValidString(data.defaultArea, 0, 100))
+        && data.savedProIds is list
+        && data.savedProIds.size() <= 50
+        && (data.savedProIds.size() == 0 || (data.savedProIds[0] is string && data.savedProIds[0].size() <= 80))
+        && (!('savedServiceSlugs' in data) || (
+          data.savedServiceSlugs is list
+          && data.savedServiceSlugs.size() <= 55
+          && (data.savedServiceSlugs.size() == 0 || (data.savedServiceSlugs[0] is string && data.savedServiceSlugs[0].size() <= 80))
+        ))
+        && data.updatedAt == request.time;
+    }
+
+    function isValidBooking(data) {
+      return data.keys().hasAll([
+        'id', 'userId', 'referenceCode', 'serviceSlug', 'serviceName', 'serviceOption',
+        'professionalId', 'professionalName', 'requirements', 'address', 'area', 'city',
+        'pinCode', 'preferredDate', 'preferredTimeSlot', 'durationUnits',
+        'customerName', 'customerMobile', 'customerEmail', 'paymentMode',
+        'requiresAssessment', 'pricingMethodLabel', 'additionalChargesNote',
+        'status', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'id', 'userId', 'referenceCode', 'serviceSlug', 'serviceName', 'serviceOption',
+        'professionalId', 'professionalName', 'requirements', 'address', 'area', 'city',
+        'pinCode', 'preferredDate', 'preferredTimeSlot', 'durationUnits',
+        'customerName', 'customerMobile', 'customerEmail', 'paymentMode',
+        'estimatedTotal', 'startingPrice', 'requiresAssessment', 'pricingMethodLabel',
+        'additionalChargesNote', 'attachmentName', 'status', 'cancelledAt',
+        'cancellationReason', 'createdAt', 'updatedAt'
+      ])
+      && isValidId(data.id)
+      && isValidId(data.userId)
+      && isValidString(data.referenceCode, 6, 32)
+      && data.referenceCode.matches('^(KM|FX)-[0-9]{6}-[0-9]{4}$')
+      && isValidString(data.serviceSlug, 2, 80)
+      && isValidString(data.serviceName, 2, 100)
+      && isValidString(data.serviceOption, 2, 100)
+      && isValidId(data.professionalId)
+      && isValidString(data.professionalName, 2, 100)
+      && isValidString(data.requirements, 10, 1500)
+      && isValidString(data.address, 5, 240)
+      && isValidString(data.area, 2, 100)
+      && isValidString(data.city, 2, 60)
+      && isValidString(data.pinCode, 6, 6)
+      && data.pinCode.matches('^[1-9][0-9]{5}$')
+      && isValidString(data.preferredDate, 10, 10)
+      && data.preferredDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+      && isValidString(data.preferredTimeSlot, 5, 40)
+      && data.durationUnits is int && data.durationUnits >= 1 && data.durationUnits <= 24
+      && isValidString(data.customerName, 2, 100)
+      && isValidString(data.customerMobile, 10, 15)
+      && isValidString(data.customerEmail, 5, 160)
+      && data.paymentMode in ['pay-after-confirmation', 'upi-token-preview']
+      && (!('estimatedTotal' in data) || data.estimatedTotal == null || (data.estimatedTotal is number && data.estimatedTotal >= 0))
+      && (!('startingPrice' in data) || data.startingPrice == null || (data.startingPrice is number && data.startingPrice >= 0))
+      && data.requiresAssessment is bool
+      && isValidString(data.pricingMethodLabel, 2, 60)
+      && isValidString(data.additionalChargesNote, 2, 400)
+      && (!('attachmentName' in data) || isValidString(data.attachmentName, 0, 160))
+      && data.status in ['Pending Confirmation', 'Confirmed', 'Completed', 'Cancelled']
+      && (!('cancelledAt' in data) || data.cancelledAt == null || data.cancelledAt is timestamp)
+      && (!('cancellationReason' in data) || isValidString(data.cancellationReason, 0, 300))
+      && data.createdAt is timestamp
+      && data.updatedAt == request.time;
+    }
+
+    function isValidSlotLock(data) {
+      return data.keys().hasAll(['proId', 'date', 'slot', 'bookingId', 'userId', 'createdAt'])
+        && data.keys().hasOnly(['proId', 'date', 'slot', 'bookingId', 'userId', 'createdAt'])
+        && isValidId(data.proId)
+        && isValidString(data.date, 10, 10)
+        && data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && isValidString(data.slot, 5, 40)
+        && isValidId(data.bookingId)
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && data.createdAt == request.time;
+    }
+
+    function isValidReview(data) {
+      return data.keys().hasAll([
+        'proId', 'bookingId', 'userId', 'authorName', 'area', 'serviceUsed',
+        'rating', 'punctuality', 'quality', 'value', 'comment', 'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'proId', 'bookingId', 'userId', 'authorName', 'area', 'serviceUsed',
+        'rating', 'punctuality', 'quality', 'value', 'comment', 'createdAt'
+      ])
+      && isValidId(data.proId)
+      && isValidId(data.bookingId)
+      && isValidId(data.userId)
+      && data.userId == request.auth.uid
+      && isValidString(data.authorName, 2, 80)
+      && isValidString(data.area, 2, 80)
+      && isValidString(data.serviceUsed, 2, 100)
+      && data.rating is number && data.rating >= 1 && data.rating <= 5
+      && data.punctuality is int && data.punctuality >= 1 && data.punctuality <= 5
+      && data.quality is int && data.quality >= 1 && data.quality <= 5
+      && data.value is int && data.value >= 1 && data.value <= 5
+      && isValidString(data.comment, 10, 600)
+      && data.createdAt == request.time;
+    }
+
+    function isValidProApplication(data) {
+      return data.keys().hasAll([
+        'userId', 'fullName', 'age', 'mobile', 'email', 'city', 'serviceCategory',
+        'experienceYears', 'skills', 'languages', 'description', 'startingPrice',
+        'availability', 'idType', 'idReferenceMasked', 'verificationStatus', 'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'userId', 'fullName', 'age', 'mobile', 'email', 'city', 'serviceCategory',
+        'experienceYears', 'skills', 'languages', 'description', 'startingPrice',
+        'availability', 'idType', 'idReferenceMasked', 'portfolioUrl', 'photoName',
+        'verificationStatus', 'createdAt'
+      ])
+      && isValidId(data.userId)
+      && isValidString(data.fullName, 2, 100)
+      && data.age is int && data.age >= 18 && data.age <= 75
+      && isValidString(data.mobile, 10, 15)
+      && isValidString(data.email, 5, 160)
+      && isValidString(data.city, 2, 60)
+      && isValidString(data.serviceCategory, 2, 100)
+      && data.experienceYears is int && data.experienceYears >= 0 && data.experienceYears <= 60
+      && isValidString(data.skills, 3, 300)
+      && isValidString(data.languages, 2, 150)
+      && isValidString(data.description, 15, 1000)
+      && data.startingPrice is int && data.startingPrice >= 100 && data.startingPrice <= 250000
+      && isValidString(data.availability, 3, 120)
+      && data.idType in ['Aadhaar Last-4', 'PAN Card', 'Driving Licence', 'Passport']
+      && isValidString(data.idReferenceMasked, 4, 30)
+      && (!('portfolioUrl' in data) || isValidString(data.portfolioUrl, 0, 240))
+      && (!('photoName' in data) || isValidString(data.photoName, 0, 160))
+      && data.verificationStatus in ['Pending Document Review', 'Verified', 'Needs Resubmission']
+      && data.createdAt is timestamp;
+    }
+
+    function isValidContactMessage(data) {
+      return data.keys().hasAll(['userId', 'name', 'email', 'subject', 'message', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'name', 'email', 'subject', 'message', 'createdAt'])
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && isValidString(data.name, 2, 100)
+        && isValidString(data.email, 5, 160)
+        && isValidString(data.subject, 3, 140)
+        && isValidString(data.message, 10, 1500)
+        && data.createdAt == request.time;
+    }
+
+    function isValidSearchHistory(data) {
+      return data.keys().hasAll(['userId', 'queryText', 'inputMode', 'matchCount', 'createdAt'])
+        && data.keys().hasOnly([
+          'userId',
+          'queryText',
+          'inputMode',
+          'topServiceSlug',
+          'topProfessionalId',
+          'topRentalId',
+          'matchCount',
+          'createdAt'
+        ])
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && isValidString(data.queryText, 1, 240)
+        && data.inputMode in ['text', 'image', 'multimodal']
+        && (!('topServiceSlug' in data) || (data.topServiceSlug is string && data.topServiceSlug.size() <= 80))
+        && (!('topProfessionalId' in data) || (data.topProfessionalId is string && data.topProfessionalId.size() <= 80))
+        && (!('topRentalId' in data) || (data.topRentalId is string && data.topRentalId.size() <= 80))
+        && data.matchCount is int
+        && data.matchCount >= 0
+        && data.matchCount <= 20
+        && data.createdAt == request.time;
+    }
+
+    function isValidSavedAddress(data) {
+      return data.keys().hasAll(['userId', 'label', 'address', 'area', 'city', 'pinCode', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'label', 'address', 'area', 'city', 'pinCode', 'createdAt', 'updatedAt'])
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && isValidString(data.label, 2, 40)
+        && isValidString(data.address, 5, 240)
+        && isValidString(data.area, 2, 100)
+        && isValidString(data.city, 2, 60)
+        && isValidString(data.pinCode, 6, 6)
+        && data.pinCode.matches('^[1-9][0-9]{5}$')
+        && data.createdAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidAiChatEntry(data) {
+      return data.keys().hasAll(['userId', 'role', 'text', 'createdAt'])
+        && data.keys().hasOnly([
+          'userId', 'role', 'text', 'pinCode', 'summary',
+          'recommendedServiceSlug', 'recommendedProfessionalId', 'createdAt'
+        ])
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && data.role in ['user', 'assistant']
+        && isValidString(data.text, 1, 2000)
+        && (!('pinCode' in data) || isValidString(data.pinCode, 0, 6))
+        && (!('summary' in data) || isValidString(data.summary, 0, 600))
+        && (!('recommendedServiceSlug' in data) || isValidString(data.recommendedServiceSlug, 0, 80))
+        && (!('recommendedProfessionalId' in data) || isValidString(data.recommendedProfessionalId, 0, 80))
+        && data.createdAt == request.time;
+    }
+
+    match /admins/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow create: if isVerifiedEmail()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming());
+      allow update: if isVerifiedEmail()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'email', 'mobile', 'city', 'defaultArea', 'savedProIds', 'savedServiceSlugs', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(userId);
+
+      match /searchHistory/{searchId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(searchId) && (isOwner(userId) || isAdmin());
+        allow list: if isSignedIn()
+          && isValidId(userId)
+          && (isOwner(userId) || isAdmin())
+          && resource.data.userId == userId
+          && request.query.limit <= 20;
+        allow create: if isVerifiedEmail()
+          && isValidId(userId)
+          && isValidId(searchId)
+          && isOwner(userId)
+          && isValidSearchHistory(incoming());
+        allow update: if false;
+        allow delete: if isVerifiedEmail()
+          && isValidId(userId)
+          && isValidId(searchId)
+          && (isOwner(userId) || isAdmin());
+      }
+
+      match /savedAddresses/{addressId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(addressId) && (isOwner(userId) || isAdmin());
+        allow list: if isSignedIn()
+          && isValidId(userId)
+          && (isOwner(userId) || isAdmin())
+          && resource.data.userId == userId
+          && request.query.limit <= 20;
+        allow create: if isVerifiedEmail()
+          && isValidId(userId)
+          && isValidId(addressId)
+          && isOwner(userId)
+          && isValidSavedAddress(incoming())
+          && incoming().createdAt == request.time;
+        allow update: if isVerifiedEmail()
+          && isValidId(userId)
+          && isValidId(addressId)
+          && isOwner(userId)
+          && isValidSavedAddress(incoming())
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['label', 'address', 'area', 'city', 'pinCode', 'updatedAt']);
+        allow delete: if isVerifiedEmail()
+          && isValidId(userId)
+          && isValidId(addressId)
+          && (isOwner(userId) || isAdmin());
+      }
+
+      match /aiChats/{messageId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(messageId) && (isOwner(userId) || isAdmin());
+        allow list: if isSignedIn()
+          && isValidId(userId)
+          && (isOwner(userId) || isAdmin())
+          && resource.data.userId == userId
+          && request.query.limit <= 30;
+        allow create: if isVerifiedEmail()
+          && isValidId(userId)
+          && isValidId(messageId)
+          && isOwner(userId)
+          && isValidAiChatEntry(incoming());
+        allow update: if false;
+        allow delete: if isVerifiedEmail()
+          && isValidId(userId)
+          && isValidId(messageId)
+          && (isOwner(userId) || isAdmin());
+      }
+    }
+
+    match /bookings/{bookingId} {
+      allow get: if isSignedIn() && isValidId(bookingId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedEmail()
+        && isValidId(bookingId)
+        && isValidBooking(incoming())
+        && incoming().id == bookingId
+        && incoming().userId == request.auth.uid
+        && incoming().status == 'Pending Confirmation'
+        && !('cancelledAt' in incoming())
+        && !('cancellationReason' in incoming())
+        && incoming().createdAt == request.time;
+      allow update: if isVerifiedEmail()
+        && isValidId(bookingId)
+        && isValidBooking(incoming())
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().referenceCode == existing().referenceCode
+        && incoming().createdAt == existing().createdAt
+        && (
+          isAdmin() ||
+          (
+            existing().userId == request.auth.uid
+            && existing().status in ['Pending Confirmation', 'Confirmed']
+            && incoming().status == 'Cancelled'
+            && incoming().cancelledAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'cancelledAt', 'cancellationReason', 'updatedAt'])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(bookingId);
+    }
+
+    match /slotLocks/{slotLockId} {
+      allow get: if isSignedIn() && isValidId(slotLockId);
+      allow list: if isSignedIn() && request.query.limit <= 100;
+      allow create: if isVerifiedEmail()
+        && isValidId(slotLockId)
+        && isValidSlotLock(incoming())
+        && existsAfter(/databases/$(database)/documents/bookings/$(incoming().bookingId));
+      allow update: if false;
+      allow delete: if isVerifiedEmail() && isValidId(slotLockId) && (existing().userId == request.auth.uid || isAdmin());
+    }
+
+    match /reviews/{reviewId} {
+      allow get: if isSignedIn() && isValidId(reviewId);
+      allow list: if isSignedIn() && request.query.limit <= 100;
+      allow create: if isVerifiedEmail()
+        && isValidId(reviewId)
+        && isValidReview(incoming())
+        && exists(/databases/$(database)/documents/bookings/$(incoming().bookingId))
+        && get(/databases/$(database)/documents/bookings/$(incoming().bookingId)).data.userId == request.auth.uid;
+      allow update, delete: if isAdmin() && isValidId(reviewId);
+    }
+
+    match /proApplications/{applicationId} {
+      allow get: if isSignedIn() && isValidId(applicationId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedEmail()
+        && isValidId(applicationId)
+        && isValidProApplication(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().verificationStatus == 'Pending Document Review'
+        && incoming().createdAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(applicationId)
+        && isValidProApplication(incoming())
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['verificationStatus']);
+      allow delete: if isAdmin() && isValidId(applicationId);
+    }
+
+    match /contactMessages/{messageId} {
+      allow get: if isAdmin() && isValidId(messageId);
+      allow list: if isAdmin();
+      allow create: if isVerifiedEmail()
+        && isValidId(messageId)
+        && isValidContactMessage(incoming());
+      allow update, delete: if isAdmin() && isValidId(messageId);
+    }
+
+    function isValidInviteCode(code) {
+      return code in ['IMT-YARD', 'OKHLA-IND', 'NOIDA-S63', 'BAWANA-M', 'NAJAF-FM'];
+    }
+
+    function isValidResidentProfile(data) {
+      return data.keys().hasAll([
+        'uid', 'mobileVerified', 'societyName', 'localityZone',
+        'verificationStatus', 'updatedAt'
+      ])
+      && isValidId(data.uid)
+      && data.uid == request.auth.uid
+      && data.mobileVerified is bool
+      && isValidString(data.societyName, 2, 120)
+      && isValidString(data.localityZone, 2, 140)
+      && data.verificationStatus in ['Unverified', 'Pending Admin Approval', 'Verified Resident']
+      && data.updatedAt == request.time;
+    }
+
+    function isValidRentalItem(data) {
+      return data.keys().hasAll([
+        'id', 'ownerId', 'ownerName', 'societyName', 'localityZone', 'category',
+        'title', 'description', 'condition', 'pricePerDay', 'depositAmount',
+        'listingStatus', 'updatedAt'
+      ])
+      && isValidId(data.id)
+      && isValidId(data.ownerId)
+      && isValidString(data.ownerName, 2, 100)
+      && isValidString(data.societyName, 2, 120)
+      && isValidString(data.localityZone, 2, 140)
+      && data.category in [
+        'earthmoving-jcb', 'cranes-lifting', 'tractors-farm', 'concrete-road',
+        'generators-compressors', 'power-tools-welding', 'material-handling', 'drilling-boring'
+      ]
+      && (!('listingType' in data) || data.listingType in ['rent', 'sale'])
+      && isValidString(data.title, 3, 140)
+      && isValidString(data.description, 10, 1200)
+      && (!('specsLabel' in data) || isValidString(data.specsLabel, 0, 140))
+      && (!('operatorAvailable' in data) || data.operatorAvailable is bool)
+      && (!('operatorDailyRate' in data) || (data.operatorDailyRate is number && data.operatorDailyRate >= 0 && data.operatorDailyRate <= 50000))
+      && (!('shiftHoursLabel' in data) || isValidString(data.shiftHoursLabel, 0, 40))
+      && data.condition in ['Like New', 'Good', 'Gently Used']
+      && data.pricePerDay is number && data.pricePerDay >= 0 && data.pricePerDay <= 25000000
+      && (!('salePrice' in data) || (data.salePrice is number && data.salePrice >= 1000 && data.salePrice <= 50000000))
+      && (!('yearOfManufacture' in data) || (data.yearOfManufacture is number && data.yearOfManufacture >= 1980 && data.yearOfManufacture <= 2030))
+      && (!('hoursLoggedLabel' in data) || isValidString(data.hoursLoggedLabel, 0, 80))
+      && data.depositAmount is number && data.depositAmount >= 0 && data.depositAmount <= 500000
+      && data.listingStatus in ['Active', 'Paused', 'Suspended']
+      && data.updatedAt == request.time;
+    }
+
+    function isValidRentalBooking(data) {
+      return data.keys().hasAll([
+        'id', 'referenceCode', 'itemId', 'ownerId', 'renterId',
+        'startDate', 'endDate', 'daysCount', 'rentalSubtotal', 'depositAmount',
+        'paymentStatus', 'status', 'createdAt', 'updatedAt'
+      ])
+      && isValidId(data.id)
+      && isValidString(data.referenceCode, 6, 32)
+      && (!('orderType' in data) || data.orderType in ['rent', 'purchase'])
+      && isValidId(data.itemId)
+      && isValidId(data.ownerId)
+      && isValidId(data.renterId)
+      && isValidString(data.startDate, 10, 10)
+      && isValidString(data.endDate, 10, 10)
+      && data.daysCount is int && data.daysCount >= 1 && data.daysCount <= 30
+      && (!('salePrice' in data) || (data.salePrice is number && data.salePrice >= 0 && data.salePrice <= 50000000))
+      && (!('operatorSelected' in data) || data.operatorSelected is bool)
+      && (!('operatorDailyRate' in data) || (data.operatorDailyRate is number && data.operatorDailyRate >= 0))
+      && (!('operatorSubtotal' in data) || (data.operatorSubtotal is number && data.operatorSubtotal >= 0))
+      && data.rentalSubtotal is number && data.rentalSubtotal >= 0
+      && data.depositAmount is number && data.depositAmount >= 0
+      && data.paymentStatus in ['Unpaid', 'Prototype Paid', 'Refunded']
+      && data.status in [
+        'Pending', 'Accepted', 'Rejected', 'Payment Pending', 'Confirmed',
+        'Active Rental', 'Returned', 'Completed', 'Disputed', 'Cancelled'
+      ]
+      && data.createdAt is timestamp
+      && data.updatedAt == request.time;
+    }
+
+    match /residentProfiles/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create, update: if isVerifiedEmail()
+        && isValidId(userId)
+        && (
+          isAdmin() ||
+          (
+            isOwner(userId)
+            && isValidResidentProfile(incoming())
+            && (
+              incoming().verificationStatus != 'Verified Resident' ||
+              (
+                incoming().mobileVerified == true
+                && incoming().approvalMethod == 'invite-code'
+                && isValidInviteCode(incoming().inviteCodeUsed)
+              )
+            )
+          )
+        );
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    match /rentalItems/{itemId} {
+      allow get: if isSignedIn() && isValidId(itemId);
+      allow list: if isSignedIn() && request.query.limit <= 100;
+      allow create: if isVerifiedEmail()
+        && isValidId(itemId)
+        && isValidRentalItem(incoming())
+        && incoming().id == itemId
+        && incoming().ownerId == request.auth.uid
+        && incoming().listingStatus in ['Active', 'Paused'];
+      allow update: if isVerifiedEmail()
+        && isValidId(itemId)
+        && isValidRentalItem(incoming())
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && (
+          isAdmin() ||
+          (existing().ownerId == request.auth.uid && incoming().listingStatus in ['Active', 'Paused'])
+        );
+      allow delete: if isVerifiedEmail() && isValidId(itemId) && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    match /rentalBookings/{rentalBookingId} {
+      allow get: if isSignedIn() && isValidId(rentalBookingId) && (
+        existing().renterId == request.auth.uid ||
+        existing().ownerId == request.auth.uid ||
+        isAdmin()
+      );
+      allow list: if isSignedIn() && (
+        resource.data.renterId == request.auth.uid ||
+        resource.data.ownerId == request.auth.uid ||
+        isAdmin()
+      );
+      allow create: if isVerifiedEmail()
+        && isValidId(rentalBookingId)
+        && isValidRentalBooking(incoming())
+        && incoming().id == rentalBookingId
+        && incoming().renterId == request.auth.uid
+        && incoming().status == 'Pending'
+        && incoming().paymentStatus == 'Unpaid'
+        && incoming().createdAt == request.time;
+      allow update: if isVerifiedEmail()
+        && isValidId(rentalBookingId)
+        && isValidRentalBooking(incoming())
+        && incoming().id == existing().id
+        && incoming().renterId == existing().renterId
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && (
+          isAdmin() ||
+          existing().renterId == request.auth.uid ||
+          existing().ownerId == request.auth.uid
+        );
+      allow delete: if isAdmin() && isValidId(rentalBookingId);
+    }
+
+    match /rentalReviews/{reviewId} {
+      allow get: if isSignedIn() && isValidId(reviewId);
+      allow list: if isSignedIn() && request.query.limit <= 100;
+      allow create: if isVerifiedEmail()
+        && isValidId(reviewId)
+        && incoming().reviewerId == request.auth.uid
+        && isValidString(incoming().comment, 5, 500)
+        && incoming().rating is number && incoming().rating >= 1 && incoming().rating <= 5
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/rentalBookings/$(incoming().bookingId))
+        && get(/databases/$(database)/documents/rentalBookings/$(incoming().bookingId)).data.renterId == request.auth.uid
+        && get(/databases/$(database)/documents/rentalBookings/$(incoming().bookingId)).data.status == 'Completed';
+      allow update, delete: if isAdmin() && isValidId(reviewId);
+    }
+
+    match /rentalReports/{reportId} {
+      allow get: if isSignedIn() && isValidId(reportId) && (existing().reporterId == request.auth.uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isVerifiedEmail()
+        && isValidId(reportId)
+        && incoming().reporterId == request.auth.uid
+        && incoming().status == 'Open'
+        && incoming().createdAt == request.time;
+      allow update, delete: if isAdmin() && isValidId(reportId);
+    }
+
+    match /rentalDisputes/{disputeId} {
+      allow get: if isSignedIn() && isValidId(disputeId) && (existing().raisedByUid == request.auth.uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isVerifiedEmail()
+        && isValidId(disputeId)
+        && incoming().raisedByUid == request.auth.uid
+        && incoming().status == 'Open'
+        && incoming().createdAt == request.time;
+      allow update, delete: if isAdmin() && isValidId(disputeId);
+    }
+  }
+}

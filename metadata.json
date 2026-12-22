@@ -1,0 +1,8 @@
+{
+  "name": "Kaamify",
+  "description": "Every Service. One Platform. Discover skilled professionals across Delhi NCR for lifestyle, home, event, tech, personal services, and heavy machinery rentals.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

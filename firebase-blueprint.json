@@ -1,0 +1,812 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private customer profile and bounded list of saved professional IDs.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "mobile": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "city": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "defaultArea": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "savedProIds": {
+          "type": "array",
+          "description": "Bounded list of saved professional IDs (max 50)."
+        },
+        "savedServiceSlugs": {
+          "type": "array",
+          "description": "Bounded list of saved/favorited service slugs (max 55)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "name", "email", "city", "savedProIds", "updatedAt"]
+    },
+    "SavedAddress": {
+      "title": "SavedAddress",
+      "description": "Private owner-scoped Delhi NCR saved address or locality zone.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "address": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 240
+        },
+        "area": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "city": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "pinCode": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 6,
+          "pattern": "^[1-9][0-9]{5}$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "label", "address", "area", "city", "pinCode", "createdAt", "updatedAt"]
+    },
+    "AiChatEntry": {
+      "title": "AiChatEntry",
+      "description": "Private owner-scoped Kaamify AI chat message metadata (no raw image binaries).",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["user", "assistant"]
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "pinCode": {
+          "type": "string",
+          "maxLength": 6
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "recommendedServiceSlug": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "recommendedProfessionalId": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "role", "text", "createdAt"]
+    },
+    "Booking": {
+      "title": "Booking",
+      "description": "Customer service booking request with location, slot, and transparent price summary.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "referenceCode": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 32,
+          "pattern": "^(KM|FX)-[0-9]{6}-[0-9]{4}$"
+        },
+        "serviceSlug": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "serviceName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "serviceOption": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "professionalId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "professionalName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "requirements": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 1500
+        },
+        "address": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 240
+        },
+        "area": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "city": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "pinCode": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 6,
+          "pattern": "^[1-9][0-9]{5}$"
+        },
+        "preferredDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "preferredTimeSlot": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 40
+        },
+        "durationUnits": {
+          "type": "integer"
+        },
+        "customerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "customerMobile": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 15
+        },
+        "customerEmail": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "paymentMode": {
+          "type": "string",
+          "enum": ["pay-after-confirmation", "upi-token-preview"]
+        },
+        "estimatedTotal": {
+          "type": "number"
+        },
+        "requiresAssessment": {
+          "type": "boolean"
+        },
+        "pricingMethodLabel": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "additionalChargesNote": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Pending Confirmation", "Confirmed", "Completed", "Cancelled"]
+        },
+        "cancelledAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "cancellationReason": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "referenceCode",
+        "serviceSlug",
+        "serviceName",
+        "serviceOption",
+        "professionalId",
+        "professionalName",
+        "requirements",
+        "address",
+        "area",
+        "city",
+        "pinCode",
+        "preferredDate",
+        "preferredTimeSlot",
+        "durationUnits",
+        "customerName",
+        "customerMobile",
+        "customerEmail",
+        "paymentMode",
+        "requiresAssessment",
+        "pricingMethodLabel",
+        "additionalChargesNote",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SlotLock": {
+      "title": "SlotLock",
+      "description": "Non-PII reservation lock preventing double-booking of a professional date and time slot.",
+      "type": "object",
+      "properties": {
+        "proId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "date": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "slot": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 40
+        },
+        "bookingId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["proId", "date", "slot", "bookingId", "userId", "createdAt"]
+    },
+    "Review": {
+      "title": "Review",
+      "description": "Customer-submitted multi-metric service review linked to a booking.",
+      "type": "object",
+      "properties": {
+        "proId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "bookingId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "area": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "serviceUsed": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "rating": {
+          "type": "number"
+        },
+        "punctuality": {
+          "type": "integer"
+        },
+        "quality": {
+          "type": "integer"
+        },
+        "value": {
+          "type": "integer"
+        },
+        "comment": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 600
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "proId",
+        "bookingId",
+        "userId",
+        "authorName",
+        "area",
+        "serviceUsed",
+        "rating",
+        "punctuality",
+        "quality",
+        "value",
+        "comment",
+        "createdAt"
+      ]
+    },
+    "ProApplication": {
+      "title": "ProApplication",
+      "description": "Specialist onboarding application with ID reference fields awaiting manual document review.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "age": {
+          "type": "integer"
+        },
+        "mobile": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 15
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "city": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "serviceCategory": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "experienceYears": {
+          "type": "integer"
+        },
+        "skills": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 300
+        },
+        "languages": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 150
+        },
+        "description": {
+          "type": "string",
+          "minLength": 15,
+          "maxLength": 1000
+        },
+        "startingPrice": {
+          "type": "integer"
+        },
+        "availability": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "idType": {
+          "type": "string",
+          "enum": ["Aadhaar Last-4", "PAN Card", "Driving Licence", "Passport"]
+        },
+        "idReferenceMasked": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 30
+        },
+        "portfolioUrl": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "verificationStatus": {
+          "type": "string",
+          "enum": ["Pending Document Review", "Verified", "Needs Resubmission"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "fullName",
+        "age",
+        "mobile",
+        "email",
+        "city",
+        "serviceCategory",
+        "experienceYears",
+        "skills",
+        "languages",
+        "description",
+        "startingPrice",
+        "availability",
+        "idType",
+        "idReferenceMasked",
+        "verificationStatus",
+        "createdAt"
+      ]
+    },
+    "ContactMessage": {
+      "title": "ContactMessage",
+      "description": "Authenticated customer or partner inquiry sent via the Contact page.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "subject": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 140
+        },
+        "message": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 1500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "name", "email", "subject", "message", "createdAt"]
+    },
+    "ResidentVerificationProfile": {
+      "title": "ResidentVerificationProfile",
+      "description": "Private society resident verification record isolating unit hint and OTP/mobile info from public rental listings.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "mobileVerified": { "type": "boolean" },
+        "mobileNumberMasked": { "type": "string", "maxLength": 24 },
+        "societyName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "localityZone": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "inviteCodeUsed": { "type": "string", "maxLength": 32 },
+        "approvalMethod": { "type": "string", "enum": ["invite-code", "admin-approval"] },
+        "verificationStatus": { "type": "string", "enum": ["Unverified", "Pending Admin Approval", "Verified Resident"] },
+        "privateUnitHint": { "type": "string", "maxLength": 60 },
+        "submittedAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "mobileVerified", "societyName", "localityZone", "verificationStatus", "updatedAt"]
+    },
+    "RentalItem": {
+      "title": "RentalItem",
+      "description": "Public NCR yard or contractor heavy machinery and industrial tool listing (for rent or outright sale) with private shed/phone fields omitted.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "ownerName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "ownerVerified": { "type": "boolean" },
+        "ownerVerificationLabel": { "type": "string", "enum": ["Unverified", "Pending Admin Approval", "Verified Resident"] },
+        "societyName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "localityZone": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "category": { "type": "string", "enum": ["earthmoving-jcb", "cranes-lifting", "tractors-farm", "concrete-road", "generators-compressors", "power-tools-welding", "material-handling", "drilling-boring"] },
+        "listingType": { "type": "string", "enum": ["rent", "sale"] },
+        "title": { "type": "string", "minLength": 3, "maxLength": 140 },
+        "description": { "type": "string", "minLength": 10, "maxLength": 1200 },
+        "specsLabel": { "type": "string", "maxLength": 140 },
+        "operatorAvailable": { "type": "boolean" },
+        "operatorDailyRate": { "type": "number" },
+        "shiftHoursLabel": { "type": "string", "maxLength": 40 },
+        "photos": { "type": "array" },
+        "condition": { "type": "string", "enum": ["Like New", "Good", "Gently Used"] },
+        "pricePerDay": { "type": "number" },
+        "salePrice": { "type": "number" },
+        "yearOfManufacture": { "type": "integer" },
+        "hoursLoggedLabel": { "type": "string", "maxLength": 80 },
+        "depositAmount": { "type": "number" },
+        "availableFrom": { "type": "string", "minLength": 10, "maxLength": 10 },
+        "availableTo": { "type": "string", "minLength": 10, "maxLength": 10 },
+        "rules": { "type": "string", "maxLength": 600 },
+        "listingStatus": { "type": "string", "enum": ["Active", "Paused", "Suspended"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "ownerName", "societyName", "category", "title", "condition", "pricePerDay", "depositAmount", "listingStatus", "updatedAt"]
+    },
+    "RentalBooking": {
+      "title": "RentalBooking",
+      "description": "Self Help heavy machinery rental or outright purchase & yard inspection request with operator selection and refundable deposit tracking.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "referenceCode": { "type": "string", "minLength": 6, "maxLength": 32 },
+        "orderType": { "type": "string", "enum": ["rent", "purchase"] },
+        "itemId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "renterId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "startDate": { "type": "string", "minLength": 10, "maxLength": 10 },
+        "endDate": { "type": "string", "minLength": 10, "maxLength": 10 },
+        "daysCount": { "type": "integer" },
+        "salePrice": { "type": "number" },
+        "operatorSelected": { "type": "boolean" },
+        "operatorDailyRate": { "type": "number" },
+        "operatorSubtotal": { "type": "number" },
+        "rentalSubtotal": { "type": "number" },
+        "depositAmount": { "type": "number" },
+        "paymentStatus": { "type": "string", "enum": ["Unpaid", "Prototype Paid", "Refunded"] },
+        "status": { "type": "string", "enum": ["Pending", "Accepted", "Rejected", "Payment Pending", "Confirmed", "Active Rental", "Returned", "Completed", "Disputed", "Cancelled"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "referenceCode", "itemId", "ownerId", "renterId", "startDate", "endDate", "daysCount", "rentalSubtotal", "depositAmount", "paymentStatus", "status", "createdAt", "updatedAt"]
+    },
+    "RentalReview": {
+      "title": "RentalReview",
+      "description": "Verified rental review allowed only after a Completed rental booking.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "bookingId": { "type": "string" },
+        "itemId": { "type": "string" },
+        "reviewerId": { "type": "string" },
+        "rating": { "type": "number" },
+        "comment": { "type": "string", "minLength": 5, "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "bookingId", "itemId", "reviewerId", "rating", "comment", "createdAt"]
+    },
+    "RentalReport": {
+      "title": "RentalReport",
+      "description": "Flagged rental listing report for Admin moderation.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "itemId": { "type": "string" },
+        "reporterId": { "type": "string" },
+        "reason": { "type": "string" },
+        "details": { "type": "string" },
+        "status": { "type": "string", "enum": ["Open", "Reviewed", "Action Taken", "Dismissed"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "itemId", "reporterId", "reason", "status", "createdAt"]
+    },
+    "RentalDispute": {
+      "title": "RentalDispute",
+      "description": "Documented security deposit or damage dispute record reviewed and resolved by Admin.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "bookingId": { "type": "string" },
+        "itemId": { "type": "string" },
+        "raisedByUid": { "type": "string" },
+        "claimAmount": { "type": "number" },
+        "status": { "type": "string", "enum": ["Open", "Resolved - Full Deposit Refunded", "Resolved - Partial Deduction", "Closed"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "bookingId", "itemId", "raisedByUid", "claimAmount", "status", "createdAt"]
+    },
+    "SearchHistoryEntry": {
+      "title": "SearchHistoryEntry",
+      "description": "Lightweight metadata for a signed-in user's Smart Search or problem-photo match query (no raw image binaries).",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "queryText": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "inputMode": {
+          "type": "string",
+          "enum": ["text", "image", "multimodal"]
+        },
+        "topServiceSlug": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "topProfessionalId": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "topRentalId": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "matchCount": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "queryText", "inputMode", "matchCount", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private customer profile & saved professionals."
+    },
+    "/users/{userId}/searchHistory/{searchId}": {
+      "schema": { "$ref": "#/entities/SearchHistoryEntry" },
+      "description": "Private owner-scoped Smart Search and photo-match history metadata (max 20 queried)."
+    },
+    "/users/{userId}/savedAddresses/{addressId}": {
+      "schema": { "$ref": "#/entities/SavedAddress" },
+      "description": "Private owner-scoped saved Delhi NCR addresses and zones."
+    },
+    "/users/{userId}/aiChats/{messageId}": {
+      "schema": { "$ref": "#/entities/AiChatEntry" },
+      "description": "Private owner-scoped Kaamify AI conversation history (max 30 queried)."
+    },
+    "/bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/Booking" },
+      "description": "Customer service booking requests."
+    },
+    "/slotLocks/{slotLockId}": {
+      "schema": { "$ref": "#/entities/SlotLock" },
+      "description": "Non-PII booking slot availability locks."
+    },
+    "/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/Review" },
+      "description": "Public multi-metric service reviews linked to bookings."
+    },
+    "/proApplications/{applicationId}": {
+      "schema": { "$ref": "#/entities/ProApplication" },
+      "description": "Private specialist onboarding applications with ID verification status."
+    },
+    "/contactMessages/{messageId}": {
+      "schema": { "$ref": "#/entities/ContactMessage" },
+      "description": "Customer and partner inquiries."
+    },
+    "/residentProfiles/{userId}": {
+      "schema": { "$ref": "#/entities/ResidentVerificationProfile" },
+      "description": "Private resident verification status & masked unit hint."
+    },
+    "/rentalItems/{itemId}": {
+      "schema": { "$ref": "#/entities/RentalItem" },
+      "description": "Public neighborhood rental item listings (no exact flat/phone PII)."
+    },
+    "/rentalBookings/{rentalBookingId}": {
+      "schema": { "$ref": "#/entities/RentalBooking" },
+      "description": "Dual-party rental booking requests and lifecycle records."
+    },
+    "/rentalReviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/RentalReview" },
+      "description": "Post-completion rental reviews."
+    },
+    "/rentalReports/{reportId}": {
+      "schema": { "$ref": "#/entities/RentalReport" },
+      "description": "Community rental issue reports."
+    },
+    "/rentalDisputes/{disputeId}": {
+      "schema": { "$ref": "#/entities/RentalDispute" },
+      "description": "Security deposit and return damage disputes."
+    }
+  }
+}
